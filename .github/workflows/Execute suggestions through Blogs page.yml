@@ -1,13 +1,15 @@
-name: CI/CD Pipeline
+name: Execute Suggestions Through Blogs Page
 
 on:
   push:
     branches: [ master, main, develop ]
   pull_request:
     branches: [ master, main, develop ]
+  workflow_dispatch:  # Permite ejecutar manualmente desde GitHub
 
 jobs:
-  build-and-test:
+  test:
+    name: Run Cucumber Tests
     runs-on: ubuntu-latest
     
     strategy:
@@ -16,59 +18,45 @@ jobs:
     
     steps:
     - name: Checkout code
-      uses: actions/checkout@v3
+      uses: actions/checkout@v4
     
     - name: Set up JDK ${{ matrix.java-version }}
-      uses: actions/setup-java@v3
+      uses: actions/setup-java@v4
       with:
         java-version: ${{ matrix.java-version }}
         distribution: 'temurin'
         cache: maven
     
-    - name: Install Maven
+    - name: Install Playwright dependencies
       run: |
-        apt-get update
-        apt-get install -y maven
+        sudo apt-get update
+        sudo apt-get install -y libxss1 libappindicator1 libindicator7 libnss3 libxss1 fonts-liberation xdg-utils wget
+        sudo apt-get install -y chromium-browser
     
-    - name: Build with Maven
-      run: mvn clean compile test-compile
-    
-    - name: Run Cucumber tests
+    - name: Run Cucumber Tests with CucumberRunner
       run: mvn clean test -Dtest=CucumberRunner
       continue-on-error: true
     
-    - name: Generate Allure Report
+    - name: Upload Cucumber Reports
       if: always()
-      run: |
-        npm install -g allure-commandline
-        allure generate allure-results -o allure-report
-      
-    - name: Upload test results
-      if: always()
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v4
       with:
         name: cucumber-reports
         path: target/cucumber-reports/
+        retention-days: 30
     
-    - name: Upload Allure results
+    - name: Upload Allure Results
       if: always()
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v4
       with:
         name: allure-results
         path: allure-results/
+        retention-days: 30
     
-    - name: Upload Allure report
+    - name: Upload Surefire Reports
       if: always()
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v4
       with:
-        name: allure-report
-        path: allure-report/
-    
-    - name: Publish test report
-      if: always()
-      uses: dorny/test-reporter@v1
-      with:
-        name: Cucumber Test Results
-        path: 'target/surefire-reports/**/*.xml'
-        reporter: 'java-junit'
-        fail-on-error: false
+        name: surefire-reports
+        path: target/surefire-reports/
+        retention-days: 30
