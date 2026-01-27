@@ -29,7 +29,7 @@ jobs:
     
     
     - name: Run Cucumber Tests with CucumberRunner
-      run: mvn clean test -Dtest=CucumberRunner -q -Dorg.slf4j.simpleLogger.defaultLogLevel=warn
+      run: mvn clean test -Dtest=CucumberRunner -q
       continue-on-error: true
     
     - name: Upload Cucumber Reports
